@@ -10,6 +10,11 @@ its commit for changes that reached `dev` or `main` without a pull request.
 
 ## [Unreleased]
 
+### Added
+
+- #TBD - Roadmap milestone M18: `tskmngr --version` (#104), and
+  `tskmngr restore ID` to bring a deleted task back from `.trash/` (#105)
+
 ## [0.1.0] - 2026-11-25
 
 ### Added
