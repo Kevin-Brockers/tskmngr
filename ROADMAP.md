@@ -79,13 +79,18 @@ the maintainer; restoring in the TUI isn't planned yet.
 - [ ] **M18.2** `tskmngr restore ID` moves a deleted task's file from
   `.trash/` back into the tasks directory as `<id>.md`, unchanged, and prints
   its ID. ID is any unique, case-insensitive prefix of the IDs in `.trash/`,
-  as in `show`, `edit`, `done` and `delete`. With one deleted copy of the
-  task it restores that one; with several (one per delete) it changes
-  nothing, lists them with their delete times and exits 1, and
-  `--deleted TIME` (the delete time as in the file's name, with any `-N`)
-  picks one. It refuses, changing nothing, if `<id>.md` already exists in the
-  tasks directory; the other copies stay in `.trash/`. With `tasks_repo` set
-  it syncs like `delete`: pull, move, one commit
+  as in `show`, `edit`, `done` and `delete`: a prefix of several different
+  IDs is an error listing them, as there. Files in `.trash/` whose name has
+  no delete time are malformed and ignored: they never match. With one
+  deleted copy of the task it restores that one; with several (one per
+  delete) it changes nothing, lists them with their delete times and exits
+  1, and `--deleted TIME` (the delete time as in the file's name, with any
+  `-N`) picks one, also when there's only one copy. A `--deleted TIME` that
+  matches none of the task's copies prints a warning naming it and listing
+  the copies' delete times, changes nothing and exits 1. It refuses,
+  changing nothing, if `<id>.md` already exists in the tasks directory; the
+  other copies stay in `.trash/`. With `tasks_repo` set it syncs like
+  `delete`: pull, move, one commit
   `tskmngr: restore <id> <title>`, push. Document it in the README and in
   `AGENTS.md` (the task storage format and the sync table) ·
   `feature/restore_task` · depends on M18.1 · closes #105
