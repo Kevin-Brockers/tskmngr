@@ -12,7 +12,7 @@ its commit for changes that reached `dev` or `main` without a pull request.
 
 ### Added
 
-- #TBD - `tskmngr --version` prints the installed version (#104)
+- [#107](https://github.com/Kevin-Brockers/tskmngr/pull/107) - `tskmngr --version` prints the installed version (#104)
 - [#106](https://github.com/Kevin-Brockers/tskmngr/pull/106) - Roadmap milestone M18: `tskmngr --version` (#104), and
   `tskmngr restore ID` to bring a deleted task back from `.trash/` (#105),
   with M18 as the next step in `AGENTS.md`'s status
@@ -320,12 +320,12 @@ its commit for changes that reached `dev` or `main` without a pull request.
 - [#45](https://github.com/Kevin-Brockers/tskmngr/pull/45) - Agents commit and push to their working branch (never `dev` or
   `main`) without asking for a diff review first, in local and cloud sessions
   alike. When the work is done they open the pull request against `dev`,
-  replace the `#TBD` placeholders with its link, then stop and tell the
+  replace the `[#107](https://github.com/Kevin-Brockers/tskmngr/pull/107)` placeholders with its link, then stop and tell the
   maintainer; only the maintainer merges pull requests. Roadmap step M0.1
   points to this change
 - [#45](https://github.com/Kevin-Brockers/tskmngr/pull/45) - Agents change `AGENTS.md` and `ROADMAP.md` only after the
   maintainer explicitly approves, except for marking the step they implement
-  done and replacing `#TBD` with the pull request's link
+  done and replacing `[#107](https://github.com/Kevin-Brockers/tskmngr/pull/107)` with the pull request's link
 - [#46](https://github.com/Kevin-Brockers/tskmngr/pull/46) - `AGENTS.md` describes the config file as it works: `--help` and
   usage errors don't write the default config or warn about the old one, and
   only the TUI checks `theme` and `keybindings`. In `ROADMAP.md`, M6.2 names

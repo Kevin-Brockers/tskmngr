@@ -497,4 +497,4 @@ the maintainer; restoring in the TUI isn't planned yet.
   alone (e.g. `0.2.0.dev0`), read from its metadata, and exits 0; like
   `--help`, it exits before the config file is written or checked and
   before any sync. Document it in the README's command-line usage ·
-  `feature/version_option` · closes #104 · #TBD
+  `feature/version_option` · closes #104 · [#107](https://github.com/Kevin-Brockers/tskmngr/pull/107)
