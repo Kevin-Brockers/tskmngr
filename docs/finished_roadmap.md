@@ -484,3 +484,17 @@ Release to install it from.
   maintainer while building it: the status is updated in `AGENTS.md`, where
   M17.4 moved it, instead of in the README, and releases leave out
   `RELEASING.md` like the other working files
+
+### M18 · Version and restoring deleted tasks
+
+Goal: `tskmngr --version` shows the installed version, and a deleted task can
+be brought back from `.trash/` with the CLI. From issues
+[#104](https://github.com/Kevin-Brockers/tskmngr/issues/104) and
+[#105](https://github.com/Kevin-Brockers/tskmngr/issues/105), as agreed with
+the maintainer; restoring in the TUI isn't planned yet.
+
+- [x] **M18.1** `tskmngr --version` prints the installed package's version
+  alone (e.g. `0.2.0.dev0`), read from its metadata, and exits 0; like
+  `--help`, it exits before the config file is written or checked and
+  before any sync. Document it in the README's command-line usage ·
+  `feature/version_option` · closes #104 · #TBD

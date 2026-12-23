@@ -12,6 +12,7 @@ its commit for changes that reached `dev` or `main` without a pull request.
 
 ### Added
 
+- #TBD - `tskmngr --version` prints the installed version (#104)
 - [#106](https://github.com/Kevin-Brockers/tskmngr/pull/106) - Roadmap milestone M18: `tskmngr --version` (#104), and
   `tskmngr restore ID` to bring a deleted task back from `.trash/` (#105),
   with M18 as the next step in `AGENTS.md`'s status
