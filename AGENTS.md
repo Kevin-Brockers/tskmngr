@@ -33,7 +33,8 @@ finished ones; in short, all done:
   that repeat when they're done
 - **Synced tasks**: the tasks directory can be a git repository, synced on
   every change, with `tskmngr remote init` to set one up
-- **Next**: no open steps; new ones come from planning sessions
+- **Next**: milestone M18, `tskmngr --version` and `tskmngr restore` to
+  bring a deleted task back from `.trash/`
 
 [`CHANGELOG.md`](CHANGELOG.md) lists what has changed in each release.
 

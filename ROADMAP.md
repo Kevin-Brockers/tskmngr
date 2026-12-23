@@ -62,3 +62,35 @@ A finished step keeps its line, gets the PR link appended, in the same
   (`M1.2a`, `M1.2b`, …) after agreeing with the maintainer.
 
 ## Milestones
+
+### M18 · Version and restoring deleted tasks
+
+Goal: `tskmngr --version` shows the installed version, and a deleted task can
+be brought back from `.trash/` with the CLI. From issues
+[#104](https://github.com/Kevin-Brockers/tskmngr/issues/104) and
+[#105](https://github.com/Kevin-Brockers/tskmngr/issues/105), as agreed with
+the maintainer; restoring in the TUI isn't planned yet.
+
+- [ ] **M18.1** `tskmngr --version` prints the installed package's version
+  alone (e.g. `0.2.0.dev0`), read from its metadata, and exits 0; like
+  `--help`, it exits before the config file is written or checked and
+  before any sync. Document it in the README's command-line usage ·
+  `feature/version_option` · closes #104
+- [ ] **M18.2** `tskmngr restore ID` moves a deleted task's file from
+  `.trash/` back into the tasks directory as `<id>.md`, unchanged, and prints
+  its ID. ID is any unique, case-insensitive prefix of the IDs in `.trash/`,
+  as in `show`, `edit`, `done` and `delete`: a prefix of several different
+  IDs is an error listing them, as there. Files in `.trash/` whose name has
+  no delete time are malformed and ignored: they never match. With one
+  deleted copy of the task it restores that one; with several (one per
+  delete) it changes nothing, lists them with their delete times and exits
+  1, and `--deleted TIME` (the delete time as in the file's name, with any
+  `-N`) picks one, also when there's only one copy. A `--deleted TIME` that
+  matches none of the task's copies prints a warning naming it and listing
+  the copies' delete times, changes nothing and exits 1. It refuses,
+  changing nothing, if `<id>.md` already exists in the tasks directory; the
+  other copies stay in `.trash/`. With `tasks_repo` set it syncs like
+  `delete`: pull, move, one commit
+  `tskmngr: restore <id> <title>`, push. Document it in the README and in
+  `AGENTS.md` (the task storage format and the sync table) ·
+  `feature/restore_task` · depends on M18.1 · closes #105
