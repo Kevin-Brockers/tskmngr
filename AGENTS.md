@@ -185,6 +185,15 @@ Notes go here, in **Markdown**.
   deleted tasks view (a file whose name has no delete time is reported as
   malformed). Moving one back as `<id>.md` restores the task, and the app
   never empties the folder.
+- `tskmngr restore ID` moves a deleted task's file back as `<id>.md`,
+  unchanged, and prints its ID. ID is a unique, case-insensitive prefix of
+  the IDs in `.trash/` (a prefix of several is an error listing them); files
+  there whose name has no delete time are ignored. With several copies of
+  the task it changes nothing, lists them with their delete times and exits
+  1; `--deleted TIME` (the delete time as in the file's name, with any `-N`)
+  picks one, and one that matches no copy is a warning listing them, exit 1.
+  It refuses, changing nothing, if `<id>.md` exists; the other copies stay
+  in `.trash/`. A copy that can't be loaded is an error.
 - Tolerate hand-edited files: unknown frontmatter keys are preserved on save,
   and a malformed file is reported to the user, never silently deleted or
   overwritten. A value of the wrong type counts as malformed (YAML reads
@@ -352,7 +361,7 @@ Which CLI commands sync:
 
 | Command | Sync |
 | ------- | ---- |
-| `add`, `edit`, `done`, `delete` | Pull, then change the task files, commit and push |
+| `add`, `edit`, `done`, `delete`, `restore` | Pull, then change the task files, commit and push |
 | `list` | Pull, then list |
 | `sync` | Commit any changes, pull, then push commits not pushed yet; an error while `tasks_repo` isn't set |
 | `remote init` | Clone, then commit and push the setup; with `--sync`, only clone |
@@ -366,8 +375,9 @@ the CLI's commit messages (`add`, `edit`, `done`, `delete`). A failed sync is
 a warning notification and a conflict an error one; only `y` confirms that
 it worked.
 
-- Every change is one commit, including the move into `.trash/` on delete and
-  both files when `done` creates a recurring task's next occurrence. The
+- Every change is one commit, including the move into `.trash/` on delete,
+  the move out of it on restore and both files when `done` creates a
+  recurring task's next occurrence. The
   message names the command, the task's ID and its title, e.g.
   `tskmngr: add 01JB3K7Q2X Buy milk`. A command that changes nothing makes
   no commit.

@@ -1195,6 +1195,180 @@ def test_delete_reports_a_trash_that_cant_be_written(
     assert [source.task.id for source in load_all(tasks)] == ["6ACV1F0HMW"]
 
 
+# restore
+
+
+def trash_task(directory: Path, task_id: str, title: str, time: str) -> Path:
+    """Put a task's file in `.trash/`, deleted at `time` as written in its name."""
+    add_task(directory, task_id, title)
+    (directory / ".trash").mkdir(exist_ok=True)
+    trashed = directory / ".trash" / f"{task_id}.{time}.md"
+    (directory / f"{task_id}.md").rename(trashed)
+    return trashed
+
+
+def test_restore_moves_the_file_back_unchanged_and_prints_its_id(
+    tasks: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    trashed = trash_task(tasks, "6ACV1F0HMW", "Buy milk", "2026-10-30T12-00-05Z")
+    before = trashed.read_text(encoding="utf-8")
+
+    assert cli.main(["restore", "6ac"]) == 0
+
+    assert capsys.readouterr() == ("6ACV1F0HMW\n", "")
+    assert read(tasks, "6ACV1F0HMW") == before
+    assert trash(tasks) == []
+
+
+def test_restore_after_delete_brings_the_task_back(tasks: Path) -> None:
+    task = add_task(tasks, "6ACV1F0HMW", "Buy milk")
+    assert cli.main(["delete", "6", "--yes"]) == 0
+
+    assert cli.main(["restore", "6acv1f0hmw"]) == 0
+
+    assert [source.task for source in load_all(tasks)] == [task]
+
+
+def test_restore_unknown_prefix_is_an_error(
+    tasks: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    add_task(tasks, "6ACV1F0HMW", "Buy milk")
+
+    assert cli.main(["restore", "6"]) == 1
+
+    assert capsys.readouterr().err == (
+        "tskmngr: error: no deleted task with ID prefix '6'\n"
+    )
+
+
+def test_restore_ambiguous_prefix_restores_nothing(
+    tasks: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    trash_task(tasks, "6ACV1F0HMW", "Buy milk", "2026-10-30T12-00-05Z")
+    trash_task(tasks, "6AQ0000000", "Write report", "2026-10-30T12-00-05Z")
+
+    assert cli.main(["restore", "6a"]) == 1
+
+    assert capsys.readouterr().err == (
+        "tskmngr: error: ID prefix '6a' matches 2 deleted tasks: "
+        "6ACV1F0HMW, 6AQ0000000\n"
+    )
+    assert len(trash(tasks)) == 2
+
+
+def test_restore_ignores_trash_files_without_a_delete_time(
+    tasks: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    trash_task(tasks, "6ACV1F0HMW", "Buy milk", "2026-10-30T12-00-05Z")
+    (tasks / ".trash" / "6AQ0000000.md").write_text("junk\n", encoding="utf-8")
+    (tasks / ".trash" / "6ACV1F0HMW.md").write_text("junk\n", encoding="utf-8")
+
+    assert cli.main(["restore", "6aq"]) == 1
+    assert capsys.readouterr().err == (
+        "tskmngr: error: no deleted task with ID prefix '6aq'\n"
+    )
+    # Not ambiguous with 6AQ0000000, and its malformed copy isn't counted.
+    assert cli.main(["restore", "6a"]) == 0
+
+    assert read(tasks, "6ACV1F0HMW").startswith("---\ntitle: Buy milk\n")
+    assert [path.name for path in trash(tasks)] == ["6ACV1F0HMW.md", "6AQ0000000.md"]
+
+
+def test_restore_with_several_copies_lists_them_and_restores_nothing(
+    tasks: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    trash_task(tasks, "6ACV1F0HMW", "Buy milk", "2026-10-30T12-00-05Z")
+    trash_task(tasks, "6ACV1F0HMW", "Buy oat milk", "2026-10-30T12-00-05Z-1")
+    trash_task(tasks, "6ACV1F0HMW", "Buy rice milk", "2026-11-02T08-30-00Z")
+
+    assert cli.main(["restore", "6"]) == 1
+
+    assert capsys.readouterr().err == (
+        "tskmngr: error: task 6ACV1F0HMW was deleted 3 times; pick the copy to "
+        "restore with --deleted TIME:\n"
+        "  2026-11-02T08-30-00Z    Buy rice milk\n"
+        "  2026-10-30T12-00-05Z-1  Buy oat milk\n"
+        "  2026-10-30T12-00-05Z    Buy milk\n"
+    )
+    assert len(trash(tasks)) == 3
+    assert load_all(tasks) == []
+
+
+@pytest.mark.parametrize(
+    ("time", "title"),
+    [("2026-10-30T12-00-05Z", "Buy milk"), ("2026-10-30T12-00-05Z-1", "Buy oat milk")],
+)
+def test_restore_deleted_picks_a_copy_and_keeps_the_others(
+    tasks: Path, time: str, title: str, capsys: pytest.CaptureFixture[str]
+) -> None:
+    trash_task(tasks, "6ACV1F0HMW", "Buy milk", "2026-10-30T12-00-05Z")
+    trash_task(tasks, "6ACV1F0HMW", "Buy oat milk", "2026-10-30T12-00-05Z-1")
+
+    assert cli.main(["restore", "6", "--deleted", time]) == 0
+
+    assert capsys.readouterr().out == "6ACV1F0HMW\n"
+    [source] = load_all(tasks)
+    assert source.task.title == title
+    [kept] = trash(tasks)
+    assert kept.name != f"6ACV1F0HMW.{time}.md"
+
+
+def test_restore_deleted_works_with_one_copy(tasks: Path) -> None:
+    trash_task(tasks, "6ACV1F0HMW", "Buy milk", "2026-10-30T12-00-05Z")
+
+    assert cli.main(["restore", "6", "--deleted", "2026-10-30T12-00-05Z"]) == 0
+
+    assert trash(tasks) == []
+
+
+def test_restore_deleted_that_matches_no_copy_warns_and_restores_nothing(
+    tasks: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    trash_task(tasks, "6ACV1F0HMW", "Buy milk", "2026-10-30T12-00-05Z")
+
+    assert cli.main(["restore", "6", "--deleted", "2026-10-30T12-00-06Z"]) == 1
+
+    assert capsys.readouterr() == (
+        "",
+        (
+            "tskmngr: warning: task 6ACV1F0HMW has no copy deleted at "
+            "2026-10-30T12-00-06Z, so nothing is restored; its delete times:\n"
+            "  2026-10-30T12-00-05Z  Buy milk\n"
+        ),
+    )
+    assert len(trash(tasks)) == 1
+    assert load_all(tasks) == []
+
+
+def test_restore_refuses_if_the_task_exists(
+    tasks: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    trashed = trash_task(tasks, "6ACV1F0HMW", "Buy milk", "2026-10-30T12-00-05Z")
+    add_task(tasks, "6ACV1F0HMW", "Buy milk again")
+
+    assert cli.main(["restore", "6"]) == 1
+
+    assert capsys.readouterr().err == (
+        f"tskmngr: error: task 6ACV1F0HMW exists in {tasks}, so it isn't "
+        "restored; its deleted copies stay in .trash/\n"
+    )
+    assert [source.task.title for source in load_all(tasks)] == ["Buy milk again"]
+    assert trash(tasks) == [trashed]
+
+
+def test_restore_reports_a_copy_that_cant_be_loaded(
+    tasks: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    (tasks / ".trash").mkdir(parents=True)
+    trashed = tasks / ".trash" / "6ACV1F0HMW.2026-10-30T12-00-05Z.md"
+    trashed.write_text("not a task\n", encoding="utf-8")
+
+    assert cli.main(["restore", "6"]) == 1
+
+    assert capsys.readouterr().err.startswith(f"tskmngr: error: can't load {trashed}: ")
+    assert trash(tasks) == [trashed]
+
+
 # The config file
 
 
@@ -2214,16 +2388,22 @@ def test_changing_commands_commit_with_their_name_id_and_title(
     assert cli.main(["edit", task_id, "--title", "Buy oat milk"]) == 0
     assert cli.main(["done", task_id]) == 0
     assert cli.main(["delete", task_id, "--yes"]) == 0
+    assert cli.main(["restore", task_id]) == 0
 
     assert remote_log(git, remote) == [
+        f"tskmngr: restore {task_id} Buy oat milk",
         f"tskmngr: delete {task_id} Buy oat milk",
         f"tskmngr: done {task_id} Buy oat milk",
         f"tskmngr: edit {task_id} Buy oat milk",
         f"tskmngr: add {task_id} Buy milk",
     ]
     # One commit for the done task and its next occurrence.
-    changed = git(remote, "show", "--name-only", "--format=", "HEAD~1").splitlines()
+    changed = git(remote, "show", "--name-only", "--format=", "HEAD~2").splitlines()
     assert len(changed) == 2
+    # The restore's commit moved the file out of .trash/ again.
+    files = git(remote, "ls-tree", "-r", "--name-only", "HEAD", "tasks").splitlines()
+    assert f"tasks/{task_id}.md" in files
+    assert not any(name.startswith(f"tasks/.trash/{task_id}.") for name in files)
     assert git(synced, "status", "--porcelain") == ""
 
 
