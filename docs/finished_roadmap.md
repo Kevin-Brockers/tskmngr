@@ -515,4 +515,4 @@ the maintainer; restoring in the TUI isn't planned yet.
   `delete`: pull, move, one commit
   `tskmngr: restore <id> <title>`, push. Document it in the README and in
   `AGENTS.md` (the task storage format and the sync table) ·
-  `feature/restore_task` · depends on M18.1 · closes #105 · #TBD
+  `feature/restore_task` · depends on M18.1 · closes #105 · [#108](https://github.com/Kevin-Brockers/tskmngr/pull/108)

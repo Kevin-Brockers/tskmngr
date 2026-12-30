@@ -12,7 +12,7 @@ its commit for changes that reached `dev` or `main` without a pull request.
 
 ### Added
 
-- #TBD - `tskmngr restore ID` moves a deleted task's file from `.trash/` back
+- [#108](https://github.com/Kevin-Brockers/tskmngr/pull/108) - `tskmngr restore ID` moves a deleted task's file from `.trash/` back
   into the tasks directory; `--deleted TIME` picks the copy when the task was
   deleted more than once (#105)
 - [#107](https://github.com/Kevin-Brockers/tskmngr/pull/107) - `tskmngr --version` prints the installed version (#104)
