@@ -17,7 +17,8 @@ its commit for changes that reached `dev` or `main` without a pull request.
   `tskmngr restore ID` to bring a deleted task back from `.trash/` (#105),
   with M18 as the next step in `AGENTS.md`'s status
 - [#109](https://github.com/Kevin-Brockers/tskmngr/pull/109) - CI checks "CI Linux passed" and "CI macOS passed" that pass only when every
-  job of their workflow passed, for `dev`'s required checks and auto-merge
+  job of their workflow passed, for `dev`'s required checks and auto-merge,
+  described in `AGENTS.md`
 
 ## [0.1.0] - 2026-11-25
 
