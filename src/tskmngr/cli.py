@@ -8,6 +8,7 @@ from collections.abc import Callable, Collection, Sequence
 from dataclasses import replace
 from datetime import UTC, date, datetime
 from enum import StrEnum
+from importlib.metadata import version
 from pathlib import Path
 
 from tskmngr import gitsync
@@ -206,6 +207,13 @@ def _parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="tskmngr",
         description="A terminal task manager. Without a command, opens the TUI.",
+    )
+    # Like --help, it exits while parsing: before the config file or any sync.
+    parser.add_argument(
+        "--version",
+        action="version",
+        version=version("tskmngr"),
+        help="print the version and exit",
     )
     commands = parser.add_subparsers(dest="command", title="commands")
 

@@ -38,7 +38,8 @@ The work towards the next release is on the `dev` branch; use `@dev` or
 ## Command-line usage
 
 `tskmngr` without a command opens the TUI. The commands manage tasks from the
-shell; `tskmngr <command> --help` lists all options of a command.
+shell; `tskmngr <command> --help` lists all options of a command, and
+`tskmngr --version` prints the installed version (e.g. `0.2.0.dev0`).
 
 ```console
 $ tskmngr add "Write report" --priority high --due 2026-11-03 --tag work

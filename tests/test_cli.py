@@ -2,6 +2,7 @@ import io
 import json
 from collections.abc import Callable
 from datetime import UTC, date, datetime, timedelta, timezone
+from importlib import metadata
 from pathlib import Path
 
 import pytest
@@ -1489,6 +1490,41 @@ def test_help_works_with_a_broken_config_file(
 
     assert exit_info.value.code == 0
     assert "usage: tskmngr" in capsys.readouterr().out
+
+
+def version_output(argv: list[str], capsys: pytest.CaptureFixture[str]) -> str:
+    """Run the CLI, check it exits with 0 and nothing on stderr, and return stdout."""
+    with pytest.raises(SystemExit) as exit_info:
+        cli.main(argv)
+    assert exit_info.value.code == 0
+    captured = capsys.readouterr()
+    assert captured.err == ""
+    return captured.out
+
+
+def test_version_prints_the_installed_version_alone(
+    config_file: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    assert version_output(["--version"], capsys) == f"{metadata.version('tskmngr')}\n"
+    # Like --help, it exits before the default config file is written.
+    assert not config_file.exists()
+
+
+def test_version_works_with_a_broken_config_file(
+    config_file: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    write_config(config_file, "not json")
+
+    assert version_output(["--version"], capsys) == f"{metadata.version('tskmngr')}\n"
+
+
+def test_version_doesnt_open_or_sync_the_tasks_repo(
+    tmp_path: Path, config_file: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # Any other command stops here, as this folder isn't a git repository.
+    write_config(config_file, json.dumps({"tasks_repo": str(tmp_path)}))
+
+    assert version_output(["--version"], capsys) == f"{metadata.version('tskmngr')}\n"
 
 
 # repeat

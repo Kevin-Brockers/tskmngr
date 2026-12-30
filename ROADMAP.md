@@ -71,11 +71,6 @@ be brought back from `.trash/` with the CLI. From issues
 [#105](https://github.com/Kevin-Brockers/tskmngr/issues/105), as agreed with
 the maintainer; restoring in the TUI isn't planned yet.
 
-- [ ] **M18.1** `tskmngr --version` prints the installed package's version
-  alone (e.g. `0.2.0.dev0`), read from its metadata, and exits 0; like
-  `--help`, it exits before the config file is written or checked and
-  before any sync. Document it in the README's command-line usage ·
-  `feature/version_option` · closes #104
 - [ ] **M18.2** `tskmngr restore ID` moves a deleted task's file from
   `.trash/` back into the tasks directory as `<id>.md`, unchanged, and prints
   its ID. ID is any unique, case-insensitive prefix of the IDs in `.trash/`,
