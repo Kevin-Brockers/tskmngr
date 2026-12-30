@@ -20,8 +20,8 @@ finished ones; in short, all done:
 
 - **Core**: task model, Markdown file format, storage, filtering, search and
   sorting
-- **Command-line interface**: add, list, show, edit, complete and delete
-  tasks from the shell, and view or edit the config file
+- **Command-line interface**: add, list, show, edit, complete, delete and
+  restore tasks from the shell, and view or edit the config file
 - **TUI**: the full app, with a task list, detail view, forms, a notes
   editor, editing in vim or nano, filtering with suggestions, sorting, tag
   suggestions and a deleted tasks view
@@ -33,8 +33,7 @@ finished ones; in short, all done:
   that repeat when they're done
 - **Synced tasks**: the tasks directory can be a git repository, synced on
   every change, with `tskmngr remote init` to set one up
-- **Next**: milestone M18, `tskmngr --version` and `tskmngr restore` to
-  bring a deleted task back from `.trash/`
+- **Next**: no open steps; new ones come from planning sessions
 
 [`CHANGELOG.md`](CHANGELOG.md) lists what has changed in each release.
 
