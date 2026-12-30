@@ -31,3 +31,22 @@ jobs:
         run: uv sync --locked
       - name: Test
         run: uv run pytest
+
+  # One check that passes only when every job above passed, so `dev`'s rules
+  # can require it (with "CI Linux passed") and auto-merge waits for it,
+  # without listing each matrix job. It runs even when a job above fails, so
+  # it reports a failure and not a skip.
+  all_passed:
+    name: CI macOS passed
+    if: >-
+      always() && (github.event_name != 'pull_request'
+      || github.base_ref != 'main' || github.head_ref == 'dev')
+    needs: [test]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check that every job passed
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "Results: $RESULTS"
+          jq -e 'all(. == "success")' <<< "$RESULTS"
