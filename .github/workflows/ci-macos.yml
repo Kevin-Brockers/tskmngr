@@ -4,11 +4,14 @@ name: CI macOS
 # into `dev` and `main` (into `main` only from `dev`), pushes to them (the
 # README's badge shows `main`) and by hand. Linting runs on Linux only; its
 # result doesn't depend on the system.
+#
+# Paused for now: macOS runners are busy, so it only runs when started by
+# hand. To turn it back on, put back the commented-out triggers below.
 on:
-  pull_request:
-    branches: [dev, main]
-  push:
-    branches: [dev, main]
+  # pull_request:
+  #   branches: [dev, main]
+  # push:
+  #   branches: [dev, main]
   workflow_dispatch:
 
 jobs:

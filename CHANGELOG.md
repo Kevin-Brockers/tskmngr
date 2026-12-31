@@ -19,6 +19,8 @@ its commit for changes that reached `dev` or `main` without a pull request.
 - [#109](https://github.com/Kevin-Brockers/tskmngr/pull/109) - CI checks "CI Linux passed" and "CI macOS passed" that pass only when every
   job of their workflow passed, for `dev`'s required checks and auto-merge,
   described in `AGENTS.md`
+- [#109](https://github.com/Kevin-Brockers/tskmngr/pull/109) - The macOS CI workflow is paused while macOS runners are busy: it
+  only runs when started by hand
 
 ## [0.1.0] - 2026-11-25
 
