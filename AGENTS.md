@@ -406,7 +406,10 @@ it worked.
   `main`, only the one from `dev`) and on pushes to them, and by hand:
   `ci-linux.yml` runs `ruff check`, `ruff format --check` and pytest on
   Python 3.12 to 3.14 and the newest one, `ci-macos.yml` pytest on 3.12 to
-  3.14. It doesn't replace the local
+  3.14. Each workflow ends in one check that passes only when all its other
+  jobs passed, "CI Linux passed" and "CI macOS passed"; `dev`'s rules require
+  these two, so a pull request the maintainer sets to auto-merge merges once
+  both are green. It doesn't replace the local
   lint, format and test runs before every commit.
 - `release.yml` runs when a tag like `v0.1.0` is pushed. It stops unless the
   tagged commit is on `main`, the tag is `v` followed by the version in
