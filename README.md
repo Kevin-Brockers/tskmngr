@@ -70,6 +70,7 @@ $ tskmngr done m2p
 | `edit ID` | Change the given fields: `--title`, `-s/--status`, `-p/--priority`, `-d/--due` or `--no-due`, `--repeat RULE` or `--no-repeat`, `-t/--tag` to add a tag, `--untag` to remove one or `--clear-tags` to remove all (each tag option can be repeated) |
 | `done ID` | Mark a task as done. If it [repeats](#recurring-tasks), its next occurrence is added and its ID and due date printed |
 | `delete ID` | Move a task's file into `.trash/` (see [Deleted tasks](#deleted-tasks)) after asking; `-y/--yes` skips the question, and is required when there's no terminal to ask on |
+| `restore ID` | Move a deleted task's file from `.trash/` back into the tasks directory, unchanged, and print its ID; `ID` is a prefix of a deleted task's ID. If the task was deleted more than once, `--deleted TIME` picks the copy (see [Deleted tasks](#deleted-tasks)) |
 | `sync` | Sync the tasks with the git repository `tasks_repo` names: commit any changes, pull, then push (see [Synced tasks](#synced-tasks)); an error if `tasks_repo` isn't set |
 | `remote init URL` | Set up an existing, empty remote repository to keep the tasks in, and set `tasks_repo` to it; with `--sync`, use a remote repository that's already a tasks repository, e.g. on a second computer (see [Synced tasks](#synced-tasks)) |
 | `config` | Print the [config file](#config-file)'s path and every setting in use; a setting the file leaves out (or sets to `null`, for `tasks_dir` and `tasks_repo`) is marked `(default)`, or `(TSKMNGR_DIR)` for a tasks directory that comes from it; while `tasks_repo` is set, the tasks directory is marked `(tasks_repo)` and `tasks_repo` says whether it's a remote URL, and where it's cloned, or a local folder |
@@ -84,7 +85,8 @@ on stderr and lists the rest.
 
 Commands exit with 0 on success, 2 for invalid arguments and 1 for any other
 error: no task or several tasks match the ID, a task file can't be loaded,
-saved or deleted, a delete isn't confirmed, `config edit` leaves a config
+saved, deleted or restored, a delete isn't confirmed, `restore` doesn't know
+which copy to restore or the task already exists, `config edit` leaves a config
 file that can't be used, `tasks_repo` can't be used, `remote init` can't set
 up the repository, or `sync` fails. A
 failed sync in any other command is only a warning.
@@ -391,7 +393,7 @@ These commands sync:
 
 | Command | Sync |
 | ------- | ---- |
-| `add`, `edit`, `done`, `delete` | Pull, then change the task files, commit and push |
+| `add`, `edit`, `done`, `delete`, `restore` | Pull, then change the task files, commit and push |
 | `list` | Pull, then list |
 | `sync` | Commit any changes, pull, then push the commits not pushed yet |
 | `remote init` | Clone, then commit and push the setup; with `--sync`, only clone |
@@ -414,7 +416,8 @@ The TUI syncs too, in the background, so it never waits for the network:
 
 - Each change is one commit, named after the command, the task's ID and its
   title, like `tskmngr: add 01JB3K7Q2X Buy milk`; marking a recurring task
-  done commits both files, and a delete commits the move into `.trash/`.
+  done commits both files, a delete commits the move into `.trash/` and a
+  restore the move out of it.
 - Changes no command committed, like a file you edited by hand, are committed
   as `tskmngr: sync` before the pull.
 - A pull rebases your commits onto the new ones from the remote. If the same
@@ -489,9 +492,29 @@ Deleting a task moves its file into `.trash/` inside the tasks directory,
 renamed to `<id>.<delete time>.md` in UTC, for example
 `01JB3K7Q2X.2026-10-30T12-00-05Z.md`. If the same task is deleted again within
 the same second, the later files get `-1`, `-2`, … after the time, like
-`01JB3K7Q2X.2026-10-30T12-00-05Z-1.md`. To restore the task, move the file back
-as `<id>.md`. tskmngr never empties `.trash/`. The TUI lists the deleted tasks
-below the task list (see [TUI keys](#tui-keys)).
+`01JB3K7Q2X.2026-10-30T12-00-05Z-1.md`. tskmngr never empties `.trash/`. The
+TUI lists the deleted tasks below the task list (see [TUI keys](#tui-keys)).
+
+`tskmngr restore ID` brings a deleted task back: it moves its file out of
+`.trash/` as `<id>.md`, unchanged, and prints its ID. `ID` is a prefix of the
+IDs in `.trash/`, in any case, like in the other commands. If the task was
+deleted more than once, it lists the copies, newest first, and restores
+nothing; pick one by its delete time as in its file's name:
+
+```console
+$ tskmngr restore 01jb
+tskmngr: error: task 01JB3K7Q2X was deleted 2 times; pick the copy to restore with --deleted TIME:
+  2026-10-30T12-00-05Z-1  Buy oat milk
+  2026-10-30T12-00-05Z    Buy milk
+$ tskmngr restore 01jb --deleted 2026-10-30T12-00-05Z
+01JB3K7Q2X
+```
+
+The other copies stay in `.trash/`. A `--deleted` time that matches none of
+the copies is a warning that lists them, and nothing is restored. If
+`<id>.md` already exists, `restore` refuses and changes nothing. Files in
+`.trash/` whose name has no delete time are ignored. Moving a file back as
+`<id>.md` by hand restores the task too.
 
 ## Config file
 

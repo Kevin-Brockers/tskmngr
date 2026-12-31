@@ -3,8 +3,9 @@
 One `<id>.md` file per task. Saves are atomic and refuse to overwrite a file
 that changed on disk since it was loaded. Deleting moves the file into
 `.trash/`, as `<id>.<delete time>.md`. Files there are never loaded as tasks or
-emptied; `load_trash` only lists them. `scan_tasks_dir` gives the time and size
-of each task file, so a caller can poll for changes made outside the app.
+emptied; `load_trash` lists them and `restore_task` moves one back.
+`scan_tasks_dir` gives the time and size of each task file, so a caller can
+poll for changes made outside the app.
 """
 
 import os
@@ -255,6 +256,31 @@ def load_trash(directory: Path) -> TrashResult:
         reverse=True,
     )
     return TrashResult(deleted, bad_files)
+
+
+def restore_task(directory: Path, trashed: Path, task_id: str) -> Path:
+    """Move a deleted task's file from `.trash/` back to `<id>.md`, unchanged.
+
+    Returns the new path. Refused with `ConflictError` if `<id>.md` already
+    exists; the file then stays in `.trash/`.
+    """
+    target = task_path(directory, task_id)
+    _check_unchanged(target, None)
+    trashed.rename(target)
+    return target
+
+
+def trash_time_text(name: str) -> str | None:
+    """The delete time in a trashed file's name as written, with any `-N`.
+
+    E.g. `2026-10-30T12-00-05Z-1` for `01JB3K7Q2X.2026-10-30T12-00-05Z-1.md`;
+    None for a name `parse_trash_name` doesn't read.
+    """
+    if parse_trash_name(name) is None:
+        return None
+    match = _TRASH_NAME.fullmatch(name)
+    assert match is not None
+    return name[match.start("time") : -len(SUFFIX)]
 
 
 def parse_trash_name(name: str) -> tuple[str, datetime, int] | None:

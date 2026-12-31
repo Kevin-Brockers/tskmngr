@@ -19,11 +19,13 @@ from tskmngr.storage import (
     load_tasks,
     load_trash,
     parse_trash_name,
+    restore_task,
     save_completed,
     save_task,
     scan_tasks_dir,
     scan_trash,
     tasks_dir,
+    trash_time_text,
 )
 from tskmngr.taskfile import TaskFile
 
@@ -345,6 +347,46 @@ def test_moving_trash_file_back_restores_task(tmp_path: Path) -> None:
     target = delete_task(tmp_path, source, now=DELETED)
     target.rename(tmp_path / "a.md")
     assert load_one(tmp_path) == source
+
+
+def test_restore_moves_a_trash_file_back_unchanged(tmp_path: Path) -> None:
+    write(tmp_path, "a.md")
+    source = load_one(tmp_path)
+    trashed = delete_task(tmp_path, source, now=DELETED)
+
+    assert restore_task(tmp_path, trashed, "a") == tmp_path / "a.md"
+
+    assert load_one(tmp_path) == source
+    assert not trashed.exists()
+
+
+def test_restore_refuses_if_the_task_exists(tmp_path: Path) -> None:
+    write(tmp_path, "a.md")
+    trashed = delete_task(tmp_path, load_one(tmp_path), now=DELETED)
+    existing = write(tmp_path, "a.md", "new\n")
+
+    with pytest.raises(ConflictError) as error:
+        restore_task(tmp_path, trashed, "a")
+
+    assert error.value.reason is ConflictReason.EXISTS
+    assert existing.read_text() == "new\n"
+    assert trashed.read_text() == TASK_TEXT
+
+
+@pytest.mark.parametrize(
+    ("name", "time"),
+    [
+        ("a.2026-10-30T12-00-05Z.md", "2026-10-30T12-00-05Z"),
+        ("a.2026-10-30T12-00-05Z-12.md", "2026-10-30T12-00-05Z-12"),
+        ("a.b.2026-10-30T12-00-05Z-1.md", "2026-10-30T12-00-05Z-1"),
+        ("a.md", None),
+        ("a.2026-13-30T12-00-05Z.md", None),
+    ],
+)
+def test_trash_time_text_is_the_delete_time_as_written(
+    name: str, time: str | None
+) -> None:
+    assert trash_time_text(name) == time
 
 
 def test_delete_refuses_file_changed_on_disk(tmp_path: Path) -> None:

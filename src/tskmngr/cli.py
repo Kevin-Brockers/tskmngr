@@ -5,7 +5,7 @@ import json
 import os
 import sys
 from collections.abc import Callable, Collection, Sequence
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime
 from enum import StrEnum
 from importlib.metadata import version
@@ -46,7 +46,9 @@ from tskmngr.models import (
     parse_repeat,
 )
 from tskmngr.query import (
+    AmbiguousIDError,
     SortKey,
+    TaskNotFoundError,
     filter_tasks,
     match_id_prefix,
     sort_tasks,
@@ -59,8 +61,13 @@ from tskmngr.storage import (
     LoadResult,
     delete_task,
     load_tasks,
+    load_trash,
+    parse_trash_name,
+    restore_task,
     save_completed,
     save_task,
+    task_path,
+    trash_time_text,
 )
 from tskmngr.taskfile import TaskFile
 
@@ -376,6 +383,29 @@ def _parser() -> argparse.ArgumentParser:
     )
     delete.set_defaults(handler=_delete, parser=delete, sync=CHANGE)
 
+    restore = commands.add_parser(
+        "restore",
+        help="restore a deleted task",
+        description=(
+            "Move a deleted task's file from .trash/ in the tasks directory back "
+            "into it, unchanged, and print its ID. ID is a prefix of a deleted "
+            "task's ID. If the task was deleted more than once, pick the copy "
+            "with --deleted. Refuses if the task exists in the tasks directory."
+        ),
+    )
+    restore.add_argument(
+        "id", metavar="ID", help="the deleted task's ID or a unique prefix of it"
+    )
+    restore.add_argument(
+        "--deleted",
+        metavar="TIME",
+        help=(
+            "the copy to restore, by its delete time as in its file's name, "
+            "e.g. 2026-10-30T12-00-05Z or 2026-10-30T12-00-05Z-1"
+        ),
+    )
+    restore.set_defaults(handler=_restore, parser=restore, sync=CHANGE)
+
     sync = commands.add_parser(
         "sync",
         help="sync the tasks with tasks_repo",
@@ -613,6 +643,123 @@ def _delete(args: argparse.Namespace) -> int:
     args.commit_message = _commit_message("delete", task)
     print(f"Moved {task.id} to {trashed}")
     return 0
+
+
+@dataclass(frozen=True)
+class _TrashedCopy:
+    """One file of a deleted task in `.trash/`, which may not load."""
+
+    path: Path
+    task_id: str
+    # The delete time as in the file's name, with any `-N`.
+    time: str
+    # For newest first: the delete time, then the `-N`.
+    order: tuple[datetime, int]
+    task: Task | None
+    error: str | None = None
+
+
+def _restore(args: argparse.Namespace) -> int:
+    directory = args.directory
+    copies = _trashed_copies(directory)
+    task_id = _match_deleted(args, copies)
+    target = task_path(directory, task_id)
+    if target.exists():
+        raise CommandError(
+            f"task {task_id} exists in {directory}, so it isn't restored; "
+            "its deleted copies stay in .trash/"
+        )
+    copies = [copy for copy in copies if copy.task_id == task_id]
+    if args.deleted is not None:
+        picked = [copy for copy in copies if copy.time == args.deleted]
+        if not picked:
+            print(
+                f"tskmngr: warning: task {task_id} has no copy deleted at "
+                f"{args.deleted}, so nothing is restored; its delete times:\n"
+                f"{_list_copies(copies)}",
+                file=sys.stderr,
+            )
+            return 1
+        copies = picked
+    if len(copies) > 1:
+        raise CommandError(
+            f"task {task_id} was deleted {len(copies)} times; pick the copy to "
+            f"restore with --deleted TIME:\n{_list_copies(copies)}"
+        )
+    [copy] = copies
+    if copy.task is None:
+        raise CommandError(f"can't load {copy.path}: {copy.error}")
+    try:
+        restore_task(directory, copy.path, task_id)
+    except ConflictError as error:
+        raise CommandError(f"can't restore the task: {error}") from error
+    except OSError as error:
+        raise CommandError(
+            f"can't restore the task in {directory}: {_reason(error)}"
+        ) from error
+    args.commit_message = _commit_message("restore", copy.task)
+    print(task_id)
+    return 0
+
+
+def _trashed_copies(directory: Path) -> list[_TrashedCopy]:
+    """The files in `.trash/` with a delete time in their name, newest first.
+
+    Files that don't load are included with their error, as a restore can
+    pick them; files whose name has no delete time are left out.
+    """
+    try:
+        trash = load_trash(directory)
+    except OSError as error:
+        raise CommandError(
+            f"can't read the deleted tasks in {directory}: {_reason(error)}"
+        ) from error
+    copies = [
+        _TrashedCopy(
+            entry.path,
+            entry.task.id,
+            trash_time_text(entry.path.name) or "",
+            (entry.deleted, entry.sequence),
+            entry.task,
+        )
+        for entry in trash.deleted
+    ]
+    for bad in trash.bad_files:
+        name = parse_trash_name(bad.path.name)
+        if name is not None:
+            task_id, when, sequence = name
+            time = trash_time_text(bad.path.name) or ""
+            order = (when, sequence)
+            copies.append(
+                _TrashedCopy(bad.path, task_id, time, order, None, str(bad.error))
+            )
+    copies.sort(key=lambda copy: (copy.order, copy.path.name), reverse=True)
+    return copies
+
+
+def _match_deleted(args: argparse.Namespace, copies: list[_TrashedCopy]) -> str:
+    """The one deleted task's ID that starts with `args.id`, ignoring case."""
+    try:
+        return match_id_prefix({copy.task_id for copy in copies}, args.id)
+    except ValueError as error:
+        args.parser.error(str(error))
+    except TaskNotFoundError as error:
+        raise CommandError(f"no deleted task with ID prefix {args.id!r}") from error
+    except AmbiguousIDError as error:
+        raise CommandError(
+            f"ID prefix {args.id!r} matches {len(error.ids)} deleted tasks: "
+            f"{', '.join(error.ids)}"
+        ) from error
+
+
+def _list_copies(copies: list[_TrashedCopy]) -> str:
+    """One line per copy: its delete time and title, newest first."""
+    width = max(len(copy.time) for copy in copies)
+    return "\n".join(
+        f"  {copy.time:<{width}}  "
+        + (copy.task.title if copy.task is not None else f"(can't load: {copy.error})")
+        for copy in copies
+    )
 
 
 def _sync(args: argparse.Namespace) -> int:
