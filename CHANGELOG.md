@@ -24,6 +24,8 @@ its commit for changes that reached `dev` or `main` without a pull request.
   described in `AGENTS.md`
 - [#109](https://github.com/Kevin-Brockers/tskmngr/pull/109) - The macOS CI workflow is paused while macOS runners are busy: it
   only runs when started by hand
+- [#110](https://github.com/Kevin-Brockers/tskmngr/pull/110) - `AGENTS.md` and the README say that the macOS CI workflow is paused,
+  and `AGENTS.md` that `dev`'s rules require only "CI Linux passed" meanwhile
 
 ## [0.1.0] - 2026-11-25
 

@@ -418,7 +418,9 @@ it worked.
   3.14. Each workflow ends in one check that passes only when all its other
   jobs passed, "CI Linux passed" and "CI macOS passed"; `dev`'s rules require
   these two, so a pull request the maintainer sets to auto-merge merges once
-  both are green. It doesn't replace the local
+  both are green. `ci-macos.yml` is paused for now (busy runners): it only
+  runs when started by hand, so `dev`'s rules require only "CI Linux passed"
+  until it's turned back on. It doesn't replace the local
   lint, format and test runs before every commit.
 - `release.yml` runs when a tag like `v0.1.0` is pushed. It stops unless the
   tagged commit is on `main`, the tag is `v` followed by the version in
