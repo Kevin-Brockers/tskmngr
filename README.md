@@ -727,8 +727,10 @@ can be started by hand from the Actions tab: `ci-linux.yml` lints and runs
 the tests on Linux with Python 3.12, 3.13, 3.14 and the newest release, and
 `ci-macos.yml` runs the tests on macOS with Python 3.12, 3.13 and 3.14. The
 badges at the top show their last result on `main`, the released code, and on
-`dev`, the work towards the next release. Run the checks above
-before every commit too, so a pull request doesn't wait for CI to find a
+`dev`, the work towards the next release. The macOS tests are paused for now,
+while macOS runners are busy: `ci-macos.yml` only runs when started by hand,
+and its badges show its last result from before the pause. Run the checks
+above before every commit too, so a pull request doesn't wait for CI to find a
 problem.
 
 Releases are made by `release.yml` when the maintainer pushes a tag like
